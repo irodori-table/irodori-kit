@@ -24,7 +24,7 @@ permissions:
 jobs:
   validate:
     name: Validate release source
-    uses: irodori-table/irodori-kit/.github/workflows/extension-ci.yml@v0.9.6
+    uses: irodori-table/irodori-kit/.github/workflows/extension-ci.yml@v0.9.7-alpha.1
     with:
       checkout-ref: ${{ inputs.release_tag || github.ref_name }}
       manifest-root: "."
@@ -69,7 +69,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: irodori-table/irodori-kit
-          ref: v0.9.6
+          ref: v0.9.7-alpha.1
           path: .irodori-kit
 
       - name: Install Rust toolchain
@@ -194,13 +194,19 @@ jobs:
           fi
           # Assets cannot be attached after publish once immutable releases are
           # enabled, so create a draft, attach every archive, then publish.
-          gh release create "${RELEASE_TAG}" --verify-tag --draft --generate-notes \
+          # A suffixed tag (v1.2.3-alpha.1) is a prerelease and must never
+          # become "latest"; gh does not infer this from the tag name.
+          channel=()
+          if [[ "${RELEASE_TAG}" == *-* ]]; then
+            channel=(--prerelease --latest=false)
+          fi
+          gh release create "${RELEASE_TAG}" --verify-tag --draft --generate-notes "${channel[@]}" \
             --title "${GITHUB_REPOSITORY#*/} ${RELEASE_TAG}"
           gh release upload "${RELEASE_TAG}" dist/*.tar.gz
           gh release edit "${RELEASE_TAG}" --draft=false
 
       - name: Dispatch extension catalog sync
-        if: ${{ env.CATALOG_TOKEN != '' }}
+        if: ${{ env.CATALOG_TOKEN != '' && !contains(env.RELEASE_TAG, '-') }}
         shell: bash
         env:
           GH_TOKEN: ${{ env.CATALOG_TOKEN }}

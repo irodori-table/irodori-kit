@@ -53,12 +53,12 @@ for (const name of readdirSync(dir).filter((f) => f.endsWith(".yml"))) {
     // A reusable workflow calling into this repository, or checking it out,
     // must use the version being released.
     const usesTag = line.match(
-      new RegExp(`${KIT_REPO}\\/\\.github\\/workflows\\/[\\w-]+\\.yml@(v[\\d.]+)`),
+      new RegExp(`${KIT_REPO}\\/\\.github\\/workflows\\/[\\w-]+\\.yml@(v[\\w.-]+)`),
     );
     if (usesTag && usesTag[1] !== expected) {
       problems.push(`${where}: calls ${usesTag[1]} but this tree is ${expected}`);
     }
-    const refTag = line.match(/^\s*ref:\s*(v[\d.]+)\s*$/);
+    const refTag = line.match(/^\s*ref:\s*(v\d[\w.-]*)\s*$/);
     if (refTag && refTag[1] !== expected) {
       problems.push(`${where}: checks out ${refTag[1]} but this tree is ${expected}`);
     }
